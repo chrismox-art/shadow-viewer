@@ -1,0 +1,688 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Shadow Surveillance USA — Database Viewer</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Share+Tech+Mono&family=Barlow:wght@300;400;500;600&display=swap');
+
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  :root {
+    --bg: #0a0c10;
+    --bg2: #111318;
+    --bg3: #181b22;
+    --border: rgba(255,255,255,0.08);
+    --border2: rgba(255,255,255,0.14);
+    --accent: #00e5ff;
+    --accent2: #0097a7;
+    --text: #e8eaf0;
+    --text2: #8a8f9e;
+    --green: #00e676;
+    --amber: #ffab40;
+    --red: #ff5252;
+    --blue: #448aff;
+  }
+
+  html, body {
+    height: 100%;
+    background: var(--bg);
+    color: var(--text);
+    font-family: 'Barlow', sans-serif;
+    font-size: 14px;
+    line-height: 1.5;
+  }
+
+  /* ── SCAN LINE OVERLAY ── */
+  body::before {
+    content: '';
+    position: fixed;
+    inset: 0;
+    background: repeating-linear-gradient(0deg, transparent, transparent 2px, rgba(0,0,0,0.03) 2px, rgba(0,0,0,0.03) 4px);
+    pointer-events: none;
+    z-index: 9999;
+  }
+
+  /* ══════════════════════════════
+     PASSWORD SCREEN
+  ══════════════════════════════ */
+  #pw-screen {
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    padding: 2rem;
+  }
+
+  .pw-logo {
+    margin-bottom: 2.5rem;
+    text-align: center;
+  }
+
+  .pw-logo .eye {
+    width: 56px;
+    height: 56px;
+    margin: 0 auto 1rem;
+    border: 2px solid var(--accent);
+    border-radius: 50%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    animation: pulse-border 2s ease-in-out infinite;
+  }
+
+  @keyframes pulse-border {
+    0%, 100% { box-shadow: 0 0 0 0 rgba(0,229,255,0.4); }
+    50% { box-shadow: 0 0 0 12px rgba(0,229,255,0); }
+  }
+
+  .pw-logo .eye svg { width: 28px; height: 28px; fill: var(--accent); }
+
+  .pw-logo h1 {
+    font-family: 'Share Tech Mono', monospace;
+    font-size: 20px;
+    letter-spacing: 0.12em;
+    color: var(--accent);
+    text-transform: uppercase;
+  }
+
+  .pw-logo p {
+    font-size: 12px;
+    color: var(--text2);
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    margin-top: 4px;
+  }
+
+  .pw-box {
+    width: 100%;
+    max-width: 360px;
+    background: var(--bg2);
+    border: 1px solid var(--border2);
+    border-radius: 8px;
+    padding: 2rem;
+  }
+
+  .pw-box label {
+    display: block;
+    font-size: 11px;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    color: var(--text2);
+    margin-bottom: 8px;
+    font-family: 'Share Tech Mono', monospace;
+  }
+
+  .pw-box input[type="password"] {
+    width: 100%;
+    background: var(--bg3);
+    border: 1px solid var(--border2);
+    border-radius: 4px;
+    color: var(--accent);
+    font-family: 'Share Tech Mono', monospace;
+    font-size: 18px;
+    letter-spacing: 0.15em;
+    padding: 10px 14px;
+    outline: none;
+    transition: border-color 0.2s;
+  }
+
+  .pw-box input[type="password"]:focus { border-color: var(--accent); }
+
+  .pw-btn {
+    width: 100%;
+    margin-top: 1rem;
+    padding: 10px;
+    background: var(--accent);
+    color: #000;
+    font-family: 'Share Tech Mono', monospace;
+    font-size: 13px;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    border: none;
+    border-radius: 4px;
+    cursor: pointer;
+    font-weight: 600;
+    transition: opacity 0.2s;
+  }
+
+  .pw-btn:hover { opacity: 0.85; }
+
+  .pw-error {
+    margin-top: 10px;
+    font-size: 12px;
+    color: var(--red);
+    font-family: 'Share Tech Mono', monospace;
+    text-align: center;
+    min-height: 18px;
+  }
+
+  /* ══════════════════════════════
+     TOKEN SCREEN
+  ══════════════════════════════ */
+  #token-screen {
+    min-height: 100vh;
+    display: none;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    padding: 2rem;
+  }
+
+  .token-box {
+    width: 100%;
+    max-width: 440px;
+    background: var(--bg2);
+    border: 1px solid var(--border2);
+    border-radius: 8px;
+    padding: 2rem;
+  }
+
+  .token-box h2 {
+    font-family: 'Share Tech Mono', monospace;
+    font-size: 14px;
+    color: var(--accent);
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    margin-bottom: 0.5rem;
+  }
+
+  .token-box p {
+    font-size: 13px;
+    color: var(--text2);
+    margin-bottom: 1.25rem;
+    line-height: 1.6;
+  }
+
+  .token-box input[type="password"] {
+    width: 100%;
+    background: var(--bg3);
+    border: 1px solid var(--border2);
+    border-radius: 4px;
+    color: var(--green);
+    font-family: 'Share Tech Mono', monospace;
+    font-size: 13px;
+    padding: 10px 14px;
+    outline: none;
+    transition: border-color 0.2s;
+  }
+
+  .token-box input[type="password"]:focus { border-color: var(--accent); }
+
+  /* ══════════════════════════════
+     MAIN APP
+  ══════════════════════════════ */
+  #app {
+    display: none;
+    flex-direction: column;
+    min-height: 100vh;
+  }
+
+  /* Header */
+  .app-header {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    padding: 12px 20px;
+    border-bottom: 1px solid var(--border);
+    background: var(--bg2);
+    position: sticky;
+    top: 0;
+    z-index: 100;
+  }
+
+  .app-header .logo-mark {
+    width: 32px;
+    height: 32px;
+    border: 1.5px solid var(--accent);
+    border-radius: 50%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+  }
+
+  .app-header .logo-mark svg { width: 16px; height: 16px; fill: var(--accent); }
+
+  .app-header .brand {
+    font-family: 'Share Tech Mono', monospace;
+    font-size: 13px;
+    letter-spacing: 0.1em;
+    color: var(--accent);
+    text-transform: uppercase;
+  }
+
+  .app-header .subbrand {
+    font-size: 11px;
+    color: var(--text2);
+    letter-spacing: 0.06em;
+  }
+
+  .conn-badge {
+    margin-left: auto;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    font-family: 'Share Tech Mono', monospace;
+    font-size: 11px;
+    color: var(--green);
+    letter-spacing: 0.08em;
+  }
+
+  .conn-dot {
+    width: 7px;
+    height: 7px;
+    border-radius: 50%;
+    background: var(--green);
+    animation: blink 2s step-start infinite;
+  }
+
+  @keyframes blink {
+    0%, 100% { opacity: 1; }
+    50% { opacity: 0.3; }
+  }
+
+  /* Tabs */
+  .tabs {
+    display: flex;
+    gap: 0;
+    padding: 0 20px;
+    background: var(--bg2);
+    border-bottom: 1px solid var(--border);
+  }
+
+  .tab {
+    padding: 10px 18px;
+    font-size: 12px;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    font-family: 'Share Tech Mono', monospace;
+    color: var(--text2);
+    cursor: pointer;
+    border-bottom: 2px solid transparent;
+    transition: color 0.2s, border-color 0.2s;
+  }
+
+  .tab:hover { color: var(--text); }
+  .tab.active { color: var(--accent); border-bottom-color: var(--accent); }
+
+  /* Toolbar */
+  .toolbar {
+    display: flex;
+    gap: 10px;
+    padding: 12px 20px;
+    border-bottom: 1px solid var(--border);
+    background: var(--bg);
+    align-items: center;
+  }
+
+  .search-wrap {
+    flex: 1;
+    position: relative;
+  }
+
+  .search-wrap svg {
+    position: absolute;
+    left: 10px;
+    top: 50%;
+    transform: translateY(-50%);
+    width: 14px;
+    height: 14px;
+    fill: var(--text2);
+    pointer-events: none;
+  }
+
+  .toolbar input[type="text"] {
+    width: 100%;
+    background: var(--bg2);
+    border: 1px solid var(--border2);
+    border-radius: 4px;
+    color: var(--text);
+    font-family: 'Barlow', sans-serif;
+    font-size: 13px;
+    padding: 7px 12px 7px 32px;
+    outline: none;
+    transition: border-color 0.2s;
+  }
+
+  .toolbar input[type="text"]:focus { border-color: var(--accent); }
+  .toolbar input[type="text"]::placeholder { color: var(--text2); }
+
+  .refresh-btn {
+    padding: 7px 12px;
+    background: var(--bg2);
+    border: 1px solid var(--border2);
+    border-radius: 4px;
+    color: var(--text2);
+    cursor: pointer;
+    font-size: 13px;
+    transition: color 0.2s, border-color 0.2s;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    font-family: 'Share Tech Mono', monospace;
+    letter-spacing: 0.06em;
+    font-size: 11px;
+    text-transform: uppercase;
+  }
+
+  .refresh-btn:hover { color: var(--accent); border-color: var(--accent); }
+  .refresh-btn svg { width: 13px; height: 13px; fill: currentColor; }
+
+  /* Table */
+  .table-wrap { overflow-x: auto; flex: 1; }
+
+  table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 13px;
+  }
+
+  thead { position: sticky; top: 0; z-index: 10; }
+
+  th {
+    text-align: left;
+    padding: 9px 14px;
+    font-family: 'Share Tech Mono', monospace;
+    font-size: 11px;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: var(--accent2);
+    background: var(--bg3);
+    border-bottom: 1px solid var(--border2);
+    white-space: nowrap;
+    font-weight: 400;
+  }
+
+  td {
+    padding: 9px 14px;
+    border-bottom: 1px solid var(--border);
+    color: var(--text);
+    vertical-align: top;
+    max-width: 200px;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  tr:hover td { background: var(--bg3); }
+
+  .row-num { color: var(--text2); font-family: 'Share Tech Mono', monospace; font-size: 11px; min-width: 40px; }
+
+  /* Badges */
+  .badge {
+    display: inline-block;
+    padding: 2px 8px;
+    border-radius: 3px;
+    font-size: 11px;
+    font-family: 'Share Tech Mono', monospace;
+    letter-spacing: 0.05em;
+  }
+
+  .badge-green { background: rgba(0,230,118,0.12); color: var(--green); border: 1px solid rgba(0,230,118,0.25); }
+  .badge-amber { background: rgba(255,171,64,0.12); color: var(--amber); border: 1px solid rgba(255,171,64,0.25); }
+  .badge-red { background: rgba(255,82,82,0.12); color: var(--red); border: 1px solid rgba(255,82,82,0.25); }
+  .badge-blue { background: rgba(68,138,255,0.12); color: var(--blue); border: 1px solid rgba(68,138,255,0.25); }
+  .badge-gray { background: rgba(138,143,158,0.12); color: var(--text2); border: 1px solid rgba(138,143,158,0.2); }
+
+  .empty { color: var(--text2); font-family: 'Share Tech Mono', monospace; font-size: 12px; }
+
+  /* Status bar */
+  .statusbar {
+    padding: 7px 20px;
+    border-top: 1px solid var(--border);
+    background: var(--bg2);
+    display: flex;
+    justify-content: space-between;
+    font-family: 'Share Tech Mono', monospace;
+    font-size: 11px;
+    color: var(--text2);
+    letter-spacing: 0.06em;
+  }
+
+  /* Loading / message */
+  .msg {
+    padding: 3rem;
+    text-align: center;
+    font-family: 'Share Tech Mono', monospace;
+    font-size: 12px;
+    color: var(--text2);
+    letter-spacing: 0.08em;
+  }
+
+  .spinner {
+    display: inline-block;
+    width: 16px;
+    height: 16px;
+    border: 2px solid var(--border2);
+    border-top-color: var(--accent);
+    border-radius: 50%;
+    animation: spin 0.7s linear infinite;
+    vertical-align: middle;
+    margin-right: 8px;
+  }
+
+  @keyframes spin { to { transform: rotate(360deg); } }
+</style>
+
+<!-- PASSWORD SCREEN -->
+<div id="pw-screen">
+  <div class="pw-logo">
+    <div class="eye">
+      <svg viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">
+        <path d="M12 4.5C7 4.5 2.73 7.61 1 12c1.73 4.39 6 7.5 11 7.5s9.27-3.11 11-7.5c-1.73-4.39-6-7.5-11-7.5zm0 12.5c-2.76 0-5-2.24-5-5s2.24-5 5-5 5 2.24 5 5-2.24 5-5 5zm0-8c-1.66 0-3 1.34-3 3s1.34 3 3 3 3-1.34 3-3-1.34-3-3-3z"/>
+      </svg>
+    </div>
+    <h1>Shadow Surveillance</h1>
+    <p>Secure Database Access</p>
+  </div>
+  <div class="pw-box">
+    <label>Access Code</label>
+    <input type="password" id="pw-input" placeholder="Enter access code" onkeydown="if(event.key==='Enter')checkPw()" autofocus />
+    <button class="pw-btn" onclick="checkPw()">Authenticate</button>
+    <div class="pw-error" id="pw-error"></div>
+  </div>
+</div>
+
+<!-- TOKEN SCREEN -->
+<div id="token-screen">
+  <div class="pw-logo" style="margin-bottom:2rem">
+    <div class="eye">
+      <svg viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">
+        <path d="M12 4.5C7 4.5 2.73 7.61 1 12c1.73 4.39 6 7.5 11 7.5s9.27-3.11 11-7.5c-1.73-4.39-6-7.5-11-7.5zm0 12.5c-2.76 0-5-2.24-5-5s2.24-5 5-5 5 2.24 5 5-2.24 5-5 5zm0-8c-1.66 0-3 1.34-3 3s1.34 3 3 3 3-1.34 3-3-1.34-3-3-3z"/>
+      </svg>
+    </div>
+    <h1>Shadow Surveillance</h1>
+    <p>Database Viewer</p>
+  </div>
+  <div class="token-box">
+    <h2>Connect to Airtable</h2>
+    <p>Enter your Airtable Personal Access Token to load the database. This token stays in your browser only.</p>
+    <label style="display:block;font-size:11px;letter-spacing:0.1em;text-transform:uppercase;color:var(--text2);margin-bottom:8px;font-family:'Share Tech Mono',monospace;">Personal Access Token</label>
+    <input type="password" id="token-input" placeholder="patXXXXXXXXXXXXXX..." onkeydown="if(event.key==='Enter')connect()" />
+    <button class="pw-btn" style="margin-top:1rem" onclick="connect()">Connect</button>
+    <div class="pw-error" id="token-error"></div>
+  </div>
+</div>
+
+<!-- MAIN APP -->
+<div id="app">
+  <div class="app-header">
+    <div class="logo-mark">
+      <svg viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">
+        <path d="M12 4.5C7 4.5 2.73 7.61 1 12c1.73 4.39 6 7.5 11 7.5s9.27-3.11 11-7.5c-1.73-4.39-6-7.5-11-7.5zm0 12.5c-2.76 0-5-2.24-5-5s2.24-5 5-5 5 2.24 5 5-2.24 5-5 5zm0-8c-1.66 0-3 1.34-3 3s1.34 3 3 3 3-1.34 3-3-1.34-3-3-3z"/>
+      </svg>
+    </div>
+    <div>
+      <div class="brand">Shadow Surveillance USA</div>
+      <div class="subbrand">Database Viewer · Read Only</div>
+    </div>
+    <div class="conn-badge">
+      <div class="conn-dot"></div>
+      LIVE
+    </div>
+  </div>
+
+  <div class="tabs">
+    <div class="tab active" onclick="switchTab(0)" id="tab-0">Camera Sites</div>
+    <div class="tab" onclick="switchTab(1)" id="tab-1">Data Source</div>
+    <div class="tab" onclick="switchTab(2)" id="tab-2">Incident Reporting</div>
+  </div>
+
+  <div class="toolbar">
+    <div class="search-wrap">
+      <svg viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg"><path d="M15.5 14h-.79l-.28-.27A6.471 6.471 0 0 0 16 9.5 6.5 6.5 0 1 0 9.5 16c1.61 0 3.09-.59 4.23-1.57l.27.28v.79l5 4.99L20.49 19l-4.99-5zm-6 0C7.01 14 5 11.99 5 9.5S7.01 5 9.5 5 14 7.01 14 9.5 11.99 14 9.5 14z"/></svg>
+      <input type="text" id="search-input" placeholder="Search all fields..." oninput="filterRecords()" />
+    </div>
+    <button class="refresh-btn" onclick="refreshData()">
+      <svg viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg"><path d="M17.65 6.35C16.2 4.9 14.21 4 12 4c-4.42 0-7.99 3.58-7.99 8s3.57 8 7.99 8c3.73 0 6.84-2.55 7.73-6h-2.08c-.82 2.33-3.04 4-5.65 4-3.31 0-6-2.69-6-6s2.69-6 6-6c1.66 0 3.14.69 4.22 1.78L13 11h7V4l-2.35 2.35z"/></svg>
+      Refresh
+    </button>
+  </div>
+
+  <div class="table-wrap">
+    <div id="table-container"><div class="msg"><span class="spinner"></span>Loading...</div></div>
+  </div>
+
+  <div class="statusbar">
+    <span id="record-count"></span>
+    <span>Shadow Surveillance USA · Read Only · Powered by Airtable</span>
+  </div>
+</div>
+
+<script>
+const BASE_ID = 'app6C2KGLGqPjZ59B';
+const PASS = 'Shadow#1';
+const TABLES = ['Camera Sites', 'Data Source', 'Incident Reporting'];
+
+let TOKEN = '';
+let currentTab = 0;
+let allRecords = [];
+let allFields = [];
+
+function checkPw() {
+  const val = document.getElementById('pw-input').value;
+  if (val === PASS) {
+    document.getElementById('pw-screen').style.display = 'none';
+    document.getElementById('token-screen').style.display = 'flex';
+    setTimeout(() => document.getElementById('token-input').focus(), 100);
+  } else {
+    document.getElementById('pw-error').textContent = 'Incorrect access code. Try again.';
+    document.getElementById('pw-input').value = '';
+  }
+}
+
+async function connect() {
+  const val = document.getElementById('token-input').value.trim();
+  if (!val.startsWith('pat')) {
+    document.getElementById('token-error').textContent = 'Token should start with "pat" — check and try again.';
+    return;
+  }
+  TOKEN = val;
+  document.getElementById('token-error').textContent = '';
+  document.getElementById('token-input').value = '';
+  document.getElementById('token-screen').style.display = 'none';
+  document.getElementById('app').style.display = 'flex';
+  loadTable(0);
+}
+
+async function fetchRecords(tableName) {
+  let records = [], offset = null;
+  do {
+    const url = `https://api.airtable.com/v0/${BASE_ID}/${encodeURIComponent(tableName)}?pageSize=100${offset ? '&offset=' + offset : ''}`;
+    const res = await fetch(url, { headers: { Authorization: `Bearer ${TOKEN}` } });
+    if (!res.ok) {
+      const err = await res.json().catch(() => ({}));
+      throw new Error(err.error?.message || `HTTP ${res.status}`);
+    }
+    const data = await res.json();
+    records = records.concat(data.records);
+    offset = data.offset;
+  } while (offset);
+  return records;
+}
+
+async function loadTable(tabIndex) {
+  currentTab = tabIndex;
+  document.getElementById('search-input').value = '';
+  document.getElementById('table-container').innerHTML = '<div class="msg"><span class="spinner"></span>Loading ' + TABLES[tabIndex] + '...</div>';
+  document.getElementById('record-count').textContent = '';
+  try {
+    const records = await fetchRecords(TABLES[tabIndex]);
+    allRecords = records;
+    if (records.length === 0) { allFields = []; renderTable([], []); return; }
+    const fs = new Set();
+    records.forEach(r => Object.keys(r.fields).forEach(k => fs.add(k)));
+    allFields = Array.from(fs);
+    renderTable(allFields, records);
+  } catch(e) {
+    document.getElementById('table-container').innerHTML = `<div class="msg" style="color:var(--red)">Error: ${esc(e.message)}</div>`;
+  }
+}
+
+function renderTable(fields, records) {
+  if (records.length === 0) {
+    document.getElementById('table-container').innerHTML = '<div class="msg">No records found.</div>';
+    document.getElementById('record-count').textContent = '0 RECORDS';
+    return;
+  }
+  let h = '<table><thead><tr><th style="width:44px">#</th>';
+  fields.forEach(f => { h += `<th>${esc(f)}</th>`; });
+  h += '</tr></thead><tbody>';
+  records.forEach((r, i) => {
+    h += `<tr><td class="row-num">${String(i+1).padStart(3,'0')}</td>`;
+    fields.forEach(f => {
+      const v = r.fields[f];
+      h += `<td title="${esc(String(v ?? ''))}">${fmt(f, v)}</td>`;
+    });
+    h += '</tr>';
+  });
+  h += '</tbody></table>';
+  document.getElementById('table-container').innerHTML = h;
+  document.getElementById('record-count').textContent = `${records.length} RECORD${records.length !== 1 ? 'S' : ''}`;
+}
+
+function fmt(field, val) {
+  if (val === undefined || val === null || val === '') return '<span class="empty">—</span>';
+  if (typeof val === 'boolean') return val ? '<span class="badge badge-green">YES</span>' : '<span class="badge badge-gray">NO</span>';
+  if (Array.isArray(val)) {
+    return val.map(v => {
+      if (typeof v === 'object' && v.url) return `<a href="${v.url}" target="_blank" style="color:var(--accent);font-size:12px;font-family:'Share Tech Mono',monospace;">VIEW</a>`;
+      return `<span class="badge badge-blue">${esc(String(v))}</span>`;
+    }).join(' ');
+  }
+  if (typeof val === 'object') return `<span class="empty">${esc(JSON.stringify(val).substring(0,50))}</span>`;
+  const s = String(val);
+  const fl = field.toLowerCase();
+  if (fl.includes('status') || fl.includes('state')) {
+    const lv = s.toLowerCase();
+    if (lv.includes('active') || lv.includes('online') || lv.includes('complete') || lv.includes('resolved')) return `<span class="badge badge-green">${esc(s)}</span>`;
+    if (lv.includes('pending') || lv.includes('review') || lv.includes('progress')) return `<span class="badge badge-amber">${esc(s)}</span>`;
+    if (lv.includes('inactive') || lv.includes('offline') || lv.includes('closed') || lv.includes('critical')) return `<span class="badge badge-red">${esc(s)}</span>`;
+    return `<span class="badge badge-blue">${esc(s)}</span>`;
+  }
+  return esc(s.length > 80 ? s.substring(0,80) + '…' : s);
+}
+
+function esc(s) {
+  return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+}
+
+function filterRecords() {
+  const q = document.getElementById('search-input').value.toLowerCase();
+  if (!q) { renderTable(allFields, allRecords); return; }
+  const filtered = allRecords.filter(r => Object.values(r.fields).some(v => String(v).toLowerCase().includes(q)));
+  renderTable(allFields, filtered);
+}
+
+function switchTab(i) {
+  [0,1,2].forEach(j => document.getElementById('tab-'+j).classList.toggle('active', j===i));
+  loadTable(i);
+}
+
+function refreshData() { loadTable(currentTab); }
+</script>
+</body>
+</html>
